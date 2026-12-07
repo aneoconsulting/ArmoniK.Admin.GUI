@@ -1,47 +1,53 @@
 import { TestBed } from '@angular/core/testing';
-import { Router } from '@angular/router';
+import { Router, UrlTree } from '@angular/router';
 import { UserService } from '@services/user.service';
+import { firstValueFrom } from 'rxjs';
 import { UserConnectedGuard } from './user-connected.guard';
 
 describe('UserConnectedGuard', () => {
   let guard: UserConnectedGuard;
+  let userService: UserService;
 
+  const dashboardTree = {} as UrlTree;
   const mockRouter = {
-    navigateByUrl: jest.fn(),
-  };
-
-  const mockUserService = {
-    user: {} as unknown | undefined
+    parseUrl: jest.fn(() => dashboardTree),
   };
 
   beforeEach(() => {
-    guard = TestBed.configureTestingModule({
+    TestBed.configureTestingModule({
       providers: [
         UserConnectedGuard,
+        UserService,
         { provide: Router, useValue: mockRouter },
-        { provide: UserService, useValue: mockUserService },
       ]
-    }).inject(UserConnectedGuard);
+    });
+    guard = TestBed.inject(UserConnectedGuard);
+    userService = TestBed.inject(UserService);
   });
 
-  describe('user is defined', () => {
-    it('should activate the route', () => {
-      expect(guard.canActivate()).toBeTruthy();
+  describe('user is connected', () => {
+    it('should activate the route', async () => {
+      userService.setUser({ username: 'user', roles: [], permissions: [] });
+      expect(await firstValueFrom(guard.canActivate())).toBe(true);
     });
   });
 
-  describe('user is undefined', () => {
-    beforeEach(() => {
-      mockUserService.user = undefined;
+  describe('user is unavailable', () => {
+    it('should redirect to the dashboard', async () => {
+      userService.setUnavailable();
+      expect(await firstValueFrom(guard.canActivate())).toBe(dashboardTree);
+      expect(mockRouter.parseUrl).toHaveBeenCalledWith('/dashboard');
     });
+  });
 
-    it('should not activate the route', () => {
-      expect(guard.canActivate()).toBeFalsy();
-    });
+  describe('user is loading', () => {
+    it('should wait for the user before deciding', () => {
+      const decision = jest.fn();
+      guard.canActivate().subscribe(decision);
+      expect(decision).not.toHaveBeenCalled();
 
-    it('should navigate to the dashboard', () => {
-      guard.canActivate();
-      expect(mockRouter.navigateByUrl).toHaveBeenCalledWith('/dashboard');
+      userService.setUser({ username: 'user', roles: [], permissions: [] });
+      expect(decision).toHaveBeenCalledWith(true);
     });
   });
 });

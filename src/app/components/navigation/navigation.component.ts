@@ -1,7 +1,7 @@
 import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList, moveItemInArray } from '@angular/cdk/drag-drop';
 import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout';
 import { AsyncPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal, computed, ChangeDetectorRef } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, computed, ChangeDetectorRef } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
@@ -70,8 +70,7 @@ export class NavigationComponent implements OnInit {
 
   settingsItem = $localize`Settings`;
 
-  private readonly userConnected = signal(this.isUserConnected());
-  readonly isProfileButtonDisabled = computed(() => !this.userConnected());
+  readonly isProfileButtonDisabled = computed(() => this.userService.user() === undefined);
 
   sidebar = this.navigationService.currentSidebar;
   sideBarOpened = true;
@@ -84,7 +83,6 @@ export class NavigationComponent implements OnInit {
 
   ngOnInit(): void {
     this.sideBarOpened = this.navigationService.restoreSideBarOpened();
-    this.updateUserConnectionStatus();
   }
 
   getIcon(name: string): string {
@@ -93,18 +91,6 @@ export class NavigationComponent implements OnInit {
 
   drop(event: CdkDragDrop<SidebarItem[]>) {
     moveItemInArray(this.navigationService.currentSidebar, event.previousIndex, event.currentIndex);
-  }
-
-  public updateUserConnectionStatus(): void {
-    this.userConnected.set(this.isUserConnected());
-  }
-
-  /**
-   * Not `UserConnectedGuard.canActivate`: it redirects to the dashboard when nobody is connected,
-   * which would send every page opened by URL there.
-   */
-  private isUserConnected(): boolean {
-    return this.userService.user !== undefined;
   }
 
   toggleSidebar() {

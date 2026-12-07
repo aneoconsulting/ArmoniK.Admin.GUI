@@ -14,18 +14,18 @@ describe('IndexComponent', () => {
     roles: ['Operator', 'User']
   };
 
-  const mockUserService = {
-    user: user as User.AsObject | undefined
-  };
+  let userService: UserService;
 
   beforeEach(() => {
     component = TestBed.configureTestingModule({
       providers: [
         IndexComponent,
-        { provide: UserService, useValue: mockUserService },
+        UserService,
         IconsService
       ]
     }).inject(IndexComponent);
+    userService = TestBed.inject(UserService);
+    userService.setUser(user);
   });
 
   it('should create', () => {
@@ -63,7 +63,7 @@ describe('IndexComponent', () => {
     });
 
     it('should have empty permissions if no users are connected', () => {
-      mockUserService.user = undefined;
+      userService.setUnavailable();
       expect(component.groupedPermissions()).toEqual([]);
     });
   });

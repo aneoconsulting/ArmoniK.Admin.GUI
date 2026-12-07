@@ -36,10 +36,6 @@ describe('NavigationComponent', () => {
     deleteSidebarItem: jest.fn(),
     toggleSidebarOpened: jest.fn(),
   };
-  const mockUserService = {
-    user: undefined as unknown as {username: string}
-  };
-
   const mockStorageService = {
     setItem: jest.fn(),
     getItem: jest.fn()
@@ -70,7 +66,7 @@ describe('NavigationComponent', () => {
         { provide: BreakpointObserver, useValue: mockBreakpointObserver },
         { provide: NavigationService, useValue: mockNavigationService },
         IconsService,
-        { provide: UserService, useValue: mockUserService },
+        UserService,
         VersionsService,
         EnvironmentService,
         DefaultConfigService,
@@ -143,18 +139,24 @@ describe('NavigationComponent', () => {
   });
 
   describe('profile button', () => {
-    it('should disable profile button when user is not connected', () => {
-      mockUserService.user = undefined as unknown as {username: string};
-      component.updateUserConnectionStatus();
+    let userService: UserService;
+
+    beforeEach(() => {
+      userService = TestBed.inject(UserService);
+    });
+
+    it('should disable profile button while the user is loading', () => {
       expect(component.isProfileButtonDisabled()).toBe(true);
     });
 
-    it('should enable profile button when user is connected', () => {
-      mockUserService.user = { username: 'user' };
-      component.updateUserConnectionStatus();
-      expect(component.isProfileButtonDisabled()).toBe(false);
-      mockUserService.user = undefined as unknown as {username: string};
+    it('should disable profile button when the user is unavailable', () => {
+      userService.setUnavailable();
+      expect(component.isProfileButtonDisabled()).toBe(true);
     });
 
+    it('should enable profile button once the user is connected, without reloading', () => {
+      userService.setUser({ username: 'user', roles: [], permissions: [] });
+      expect(component.isProfileButtonDisabled()).toBe(false);
+    });
   });
 });
