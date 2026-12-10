@@ -1,4 +1,4 @@
-import { HttpClient, provideHttpClient } from '@angular/common/http';
+import { provideHttpClient } from '@angular/common/http';
 import { ApplicationConfig, importProvidersFrom, inject, provideAppInitializer, provideZonelessChangeDetection } from '@angular/core';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
@@ -15,52 +15,10 @@ import { UserGrpcService } from '@services/user-grpc.service';
 import { UserService } from '@services/user.service';
 import { VersionsGrpcService } from '@services/versions-grpc.service';
 import { VersionsService } from '@services/versions.service';
-import { catchError, merge, of, tap } from 'rxjs';
 import { routes } from './app.routes';
 import { provideArmonikDateAdapter } from './initialisation/date-adapter';
+import { initializeApp } from './initialisation/startup';
 import { GrpcHostInterceptor } from './interceptors/grpc.interceptor';
-import { ExportedDefaultConfig } from './types/config';
-
-function initializeAppFactory(userGrpcService: UserGrpcService, userService: UserService, versionsGrpcService: VersionsGrpcService, versionsService: VersionsService, httpClient: HttpClient, storageService: StorageService) {
-  return () => merge(
-    versionsGrpcService.listVersions$().pipe(
-      tap((data) => {
-        versionsService.setCoreVersion(data.core);
-        versionsService.setAPIVersion(data.api);
-      }),
-      catchError((err) => {
-        console.error(err);
-        versionsService.setCoreVersion(null);
-        versionsService.setAPIVersion(null);
-        return of();
-      })
-    ),
-    userGrpcService.getUser$().pipe(
-      tap((data) => {
-        if (!data.user) {
-          throw new Error('No user');
-        }
-        userService.user = data.user;
-      }),
-      catchError((err) => {
-        console.error(err);
-        return of();
-      })
-    ),
-    httpClient.get<Partial<ExportedDefaultConfig>>('/static/gui_configuration').pipe(
-      tap((data) => {
-        if (data && Object.keys(data).length !== 0) {
-          storageService.importData(data, false, false);
-        }
-      }),
-      catchError((e) => {
-        console.warn('Server Config not found or invalid. Using default configuration.');
-        console.error(e);
-        return of();
-      })
-    ),
-  );
-}
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -89,8 +47,7 @@ export const appConfig: ApplicationConfig = {
     },
     provideAppInitializer(() => {
       inject(ThemeService);
-      const initializerFn = (initializeAppFactory)(inject(UserGrpcService), inject(UserService), inject(VersionsGrpcService), inject(VersionsService), inject(HttpClient), inject(StorageService));
-      return initializerFn();
+      return initializeApp();
     }),
     provideArmonikDateAdapter(),
     provideZonelessChangeDetection(),

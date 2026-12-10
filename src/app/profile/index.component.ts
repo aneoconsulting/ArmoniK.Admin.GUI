@@ -27,7 +27,7 @@ export class IndexComponent {
   private readonly iconsService = inject(IconsService);
 
   get user() {
-    return this.userService.user;
+    return this.userService.user();
   }
 
   getIcon(name: string) {
@@ -35,7 +35,7 @@ export class IndexComponent {
   }
 
   groupedPermissions(): PermissionGroup[] {
-    const permissions = this.userService.user?.permissions ?? [];
+    const permissions = this.userService.user()?.permissions ?? [];
 
     const groups: PermissionGroup[] = [];
 
