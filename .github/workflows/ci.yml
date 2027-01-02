@@ -93,7 +93,7 @@ jobs:
 
       - name: Coverage
         if: always()
-        uses: MishaKav/jest-coverage-comment@main
+        uses: MishaKav/jest-coverage-comment@76dce365e3c06628da79e265ace2b42b6c01065f # main
         with:
           junitxml-title: JUnit
           junitxml-path: ./junit.xml
